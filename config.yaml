@@ -1,0 +1,104 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# NexusRecon v5.0 — config.yaml
+#
+# Todas as chaves são opcionais. O NexusRecon aplica defaults sensatos quando
+# ausentes. Não exponha este arquivo em repositórios públicos se contiver
+# chaves de API ou webhooks.
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+# ── Integrações ───────────────────────────────────────────────────────────────
+
+# URL do Discord webhook para notificação ao término do recon.
+# Deixe vazio ("") para desativar.
+discord_webhook: "https://discord.com/api/webhooks/1482514699185815762/lKei2gG1aTlYIF0AvRRCluHsyFwXVPKGdmeMFOoymyZXntBailI8h-sN_xg7oYEd8gI4"
+
+# Chave da API do Chaos (https://chaos.projectdiscovery.io/).
+# Deixe vazio para desativar a fonte.
+chaos_api_key: "db911e88-1fea-42e0-9579-b309168c2d7b"
+
+
+# ── Amass ─────────────────────────────────────────────────────────────────────
+
+amass_timeout:      8   # minutos — modo normal
+amass_timeout_fast: 3   # minutos — modo --fast
+
+
+# ── Performance ───────────────────────────────────────────────────────────────
+
+threads:    150   # threads globais (nuclei, katana)
+rate_limit: 200   # requisições/s enviadas ao nuclei
+
+
+# ── Módulos ───────────────────────────────────────────────────────────────────
+
+screenshots:     true    # screenshots com gowitness
+directory_brute: true    # directory brute force com ffuf (desativado no --fast)
+takeover_check:  true    # subdomain takeover check com nuclei
+dns_permutation: true    # permutação DNS com dnsgen + dnsx (desativado no --fast)
+port_scan:       false   # port scan com naabu (experimental)
+
+
+# ── Nuclei ────────────────────────────────────────────────────────────────────
+
+nuclei_update: true   # atualizar templates antes do scan
+
+# Severidades padrão. No modo --full, "low" é adicionado automaticamente.
+nuclei_severities: "critical,high,medium"
+
+# Tags de templates (scan 2-pass: passagem 1 usa esta lista completa).
+nuclei_tags: "cves,vulnerabilities,exposed-panels,misconfiguration,default-logins,takeover,ssl,dns,wordpress,tech,network,exposure,token,api,devops,cloud"
+
+nuclei_timeout: 10   # timeout por requisição (segundos)
+nuclei_retries:  2   # tentativas em caso de falha de rede
+
+
+# ── HTTPX ────────────────────────────────────────────────────────────────────
+
+httpx_timeout: 12   # timeout por request (segundos)
+httpx_threads: 50   # threads do httpx
+
+
+# ── Katana ────────────────────────────────────────────────────────────────────
+
+katana_depth:      10   # profundidade de crawl (modo normal)
+katana_depth_fast:  3   # profundidade de crawl (modo --fast)
+
+
+# ── FFUF ─────────────────────────────────────────────────────────────────────
+
+ffuf_timeout: 10   # timeout por request (segundos)
+ffuf_threads: 80   # threads dedicados ao ffuf
+
+# Status codes a capturar (amplos para maximizar descoberta).
+ffuf_codes: "200,204,301,302,307,401,403,405,500"
+
+
+# ── Gowitness ─────────────────────────────────────────────────────────────────
+
+gowitness_timeout: 20   # timeout por screenshot (segundos)
+gowitness_threads:  8   # threads paralelos
+
+
+# ── Wordlists (ordem de preferência) ─────────────────────────────────────────
+
+wordlists:
+  - "/usr/share/seclists/Discovery/Web-Content/raft-large-directories.txt"
+  - "/usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt"
+  - "/usr/share/seclists/Discovery/Web-Content/directory-list-2.3-medium.txt"
+  - "/usr/share/wordlists/dirb/common.txt"
+
+
+# ── Caminhos alternativos de binários ─────────────────────────────────────────
+# Necessário apenas se os binários não estiverem no PATH.
+
+gau_bin:       "gau"
+gowitness_bin: "gowitness"
+nuclei_bin:    "nuclei"
+ffuf_bin:      "ffuf"
+naabu_bin:     "naabu"
+
+
+# ── Output ────────────────────────────────────────────────────────────────────
+
+output_base: "reports"

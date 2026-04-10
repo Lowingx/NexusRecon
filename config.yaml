@@ -11,11 +11,11 @@
 
 # URL do Discord webhook para notificação ao término do recon.
 # Deixe vazio ("") para desativar.
-discord_webhook: "https://discord.com/api/webhooks/1482514699185815762/lKei2gG1aTlYIF0AvRRCluHsyFwXVPKGdmeMFOoymyZXntBailI8h-sN_xg7oYEd8gI4"
+discord_webhook: ""
 
 # Chave da API do Chaos (https://chaos.projectdiscovery.io/).
 # Deixe vazio para desativar a fonte.
-chaos_api_key: "db911e88-1fea-42e0-9579-b309168c2d7b"
+chaos_api_key: ""
 
 
 # ── Amass ─────────────────────────────────────────────────────────────────────

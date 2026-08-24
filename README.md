@@ -1,6 +1,6 @@
 # NexusRecon v5.0
 
-**Automated Security Reconnaissance** — ferramenta profissional de reconhecimento para bug bounty e pentest autorizado.
+**Automated Security Reconnaissance** — a professional reconnaissance tool for authorized bug bounty and penetration testing.
 
 ```
 ╔══════════════════════════════════════════════════════════════════════╗
@@ -10,78 +10,78 @@
 
 ---
 
-## Sumário
+## Table of Contents
 
-- [Funcionalidades](#funcionalidades)
-- [Arquitetura](#arquitetura)
-- [Instalação](#instalação)
-- [Configuração](#configuração)
-- [Uso](#uso)
-- [Modos de Operação](#modos-de-operação)
-- [Estrutura de Output](#estrutura-de-output)
-- [Relatório PDF](#relatório-pdf)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Operating Modes](#operating-modes)
+- [Output Structure](#output-structure)
+- [PDF Report](#pdf-report)
 - [Troubleshooting](#troubleshooting)
 - [Disclaimer](#disclaimer)
 
 ---
 
-## Funcionalidades
+## Features
 
-| Fase | Ferramentas | Destaques |
-|------|-------------|-----------|
-| **Subdomain Enumeration** | amass · subfinder · assetfinder · crt.sh · HackerTarget · chaos | 6 fontes paralelas; merge + dedup; resolução ativa via dnsx |
-| **DNS Permutation** | dnsgen + dnsx | Geração de variações + resolução massiva para descartar inexistentes |
-| **Alive Check** | httpx | Threads dedicados; seed de prefixos garantido; extração limpa de URLs |
-| **Deep Crawling** | katana + gau | Crawl JS-aware (depth configurável) + URLs históricas (Wayback + OTX) |
-| **Directory Brute Force** | ffuf + SecLists | Auto-calibration de wildcard; wordlist configurável; JSON parseado |
-| **Vulnerability Scan** | nuclei (2-pass) | Pass 1: alive.txt (hosts); Pass 2: crawled.txt (URLs). Templates auto-atualizados |
-| **Takeover Check** | nuclei takeover | Template path explícito com fallback para tag (compatível v2/v3) |
-| **Screenshots** | gowitness | Detecção automática de versão (v2.x / v3.x); grid no relatório PDF |
-| **PDF Report** | reportlab + matplotlib | Dark theme premium; gráficos; tabelas; screenshots embutidos |
-| **Notificação** | Discord webhook | Embed rico com todas as métricas e indicador de risco |
+| Phase | Tools | Highlights |
+|-------|-------|-----------|
+| **Subdomain Enumeration** | amass · subfinder · assetfinder · crt.sh · HackerTarget · chaos | 6 parallel sources; merge + dedup; active resolution via dnsx |
+| **DNS Permutation** | dnsgen + dnsx | Variation generation + massive resolution to discard nonexistent hosts |
+| **Alive Check** | httpx | Dedicated threads; guaranteed seed prefixes; clean URL extraction |
+| **Deep Crawling** | katana + gau | JS-aware crawl (configurable depth) + historical URLs (Wayback + OTX) |
+| **Directory Brute Force** | ffuf + SecLists | Automatic wildcard calibration; configurable wordlist; parsed JSON |
+| **Vulnerability Scan** | nuclei (2-pass) | Pass 1: alive.txt (hosts); Pass 2: crawled.txt (URLs). Auto-updated templates |
+| **Takeover Check** | nuclei takeover | Explicit template path with tag fallback (v2/v3 compatible) |
+| **Screenshots** | gowitness | Automatic version detection (v2.x / v3.x); grid in the PDF report |
+| **PDF Report** | reportlab + matplotlib | Premium dark theme; charts; tables; embedded screenshots |
+| **Notification** | Discord webhook | Rich embed with all metrics and a risk indicator |
 
-### Características técnicas
+### Technical highlights
 
-- **Totalmente assíncrono** — `asyncio.gather()` em todas as fases paralelizáveis
-- **Modular** — cada fase é um módulo independente em `nexus_recon/phases/`, testável isoladamente
-- **Tipado** — type hints em todo o código (Python 3.11+)
-- **Fallback robusto** — `subdomains_final` → `subdomains_clean` → `subdomains_raw` em todas as fases
-- **Timeout por fase** — nenhum comando externo trava o pipeline indefinidamente
-- **Detecção de ferramentas** — fases são ignoradas com aviso claro quando o binário está ausente
-- **Nuclei 2-pass** — primeira passagem em hosts ativos, segunda em URLs crawleadas
+- **Fully asynchronous** — `asyncio.gather()` across every parallelizable phase
+- **Modular** — each phase is an independent module in `nexus_recon/phases/`, testable in isolation
+- **Typed** — type hints throughout the codebase (Python 3.11+)
+- **Robust fallbacks** — `subdomains_final` → `subdomains_clean` → `subdomains_raw` in every phase
+- **Per-phase timeouts** — no external command can hang the pipeline indefinitely
+- **Tool detection** — phases are skipped with a clear warning when the binary is missing
+- **Nuclei 2-pass** — first pass over live hosts, second over crawled URLs
 
 ---
 
-## Arquitetura
+## Architecture
 
 ```
-nexusrecon.py                   Entry point (< 15 linhas)
-config.yaml                     Configuração
-pyproject.toml                  Metadados e dependências
+nexusrecon.py                   Entry point (< 15 lines)
+config.yaml                     Configuration
+pyproject.toml                  Metadata and dependencies
 README.md
 
 nexus_recon/
-├── __init__.py                 Exports públicos e __version__
-├── __main__.py                 Suporte a: python -m nexus_recon
+├── __init__.py                 Public exports and __version__
+├── __main__.py                 Supports: python -m nexus_recon
 ├── cli.py                      argparse · setup_logging · main()
-├── config.py                   NRConfig — carrega e valida config.yaml
-├── core.py                     NexusRecon — orquestra o pipeline
-├── report.py                   PDFReport — geração do relatório
+├── config.py                   NRConfig — loads and validates config.yaml
+├── core.py                     NexusRecon — orchestrates the pipeline
+├── report.py                   PDFReport — report generation
 ├── utils.py                    run · check_tools · parse_nuclei · I/O
-├── exceptions.py               Hierarquia de exceções customizadas
+├── exceptions.py               Custom exception hierarchy
 └── phases/
-    ├── __init__.py             Re-exports de todas as fases
-    ├── enum.py                 Fase 1 — Subdomain Enumeration
-    ├── permutation.py          Fase 2 — DNS Permutation
-    ├── alive.py                Fase 3 — Alive Check
-    ├── crawling.py             Fase 4 — Deep Crawling
-    ├── dirbrute.py             Fase 5 — Directory Brute Force
-    ├── nuclei.py               Fase 6 — Vulnerability Scan
-    ├── takeover.py             Fase 7 — Subdomain Takeover
-    └── screenshots.py          Fase 8 — Screenshots
+    ├── __init__.py             Re-exports of all phases
+    ├── enum.py                 Phase 1 — Subdomain Enumeration
+    ├── permutation.py          Phase 2 — DNS Permutation
+    ├── alive.py                Phase 3 — Alive Check
+    ├── crawling.py             Phase 4 — Deep Crawling
+    ├── dirbrute.py             Phase 5 — Directory Brute Force
+    ├── nuclei.py               Phase 6 — Vulnerability Scan
+    ├── takeover.py             Phase 7 — Subdomain Takeover
+    └── screenshots.py          Phase 8 — Screenshots
 ```
 
-### Fluxo de execução
+### Execution flow
 
 ```
 target (CLI)
@@ -100,31 +100,31 @@ NexusRecon.run(target, mode)
           ↓
     PDFReport.generate()     → report_<target>.pdf
           ↓
-    Discord webhook          → embed com métricas
+    Discord webhook          → metrics embed
 ```
 
 ---
 
-## Instalação
+## Installation
 
-### Requisitos
+### Requirements
 
-- Python 3.11 ou superior
-- Go 1.21 ou superior (para ferramentas externas)
+- Python 3.11 or higher
+- Go 1.21 or higher (for the external tools)
 
-### Dependências Python
+### Python dependencies
 
 ```bash
 pip install aiohttp pyyaml rich matplotlib reportlab numpy
 ```
 
-Ou via pyproject.toml:
+Or via pyproject.toml:
 
 ```bash
 pip install -e .
 ```
 
-### Ferramentas externas
+### External tools
 
 ```bash
 # Subdomain enumeration
@@ -152,11 +152,11 @@ go install github.com/sensepost/gowitness@latest
 
 # Wordlists
 sudo apt install seclists
-# ou
+# or
 git clone --depth 1 https://github.com/danielmiessler/SecLists /usr/share/seclists
 ```
 
-### Verificação
+### Verify installation
 
 ```bash
 python nexusrecon.py --check-tools
@@ -164,16 +164,16 @@ python nexusrecon.py --check-tools
 
 ---
 
-## Configuração
+## Configuration
 
-Edite o `config.yaml` antes de usar:
+Edit `config.yaml` before use:
 
 ```yaml
-# Integrações
+# Integrations
 discord_webhook: "https://discord.com/api/webhooks/..."
-chaos_api_key:   "sua-chave"
+chaos_api_key:   "your-key"
 
-# Performance (ajuste conforme o alvo e rede)
+# Performance (tune for your target and network)
 threads:    150
 rate_limit: 200
 
@@ -181,7 +181,7 @@ rate_limit: 200
 nuclei_update:     true
 nuclei_severities: "critical,high,medium"
 
-# Wordlists (usa a primeira encontrada)
+# Wordlists (uses the first one found)
 wordlists:
   - "/usr/share/seclists/Discovery/Web-Content/raft-large-directories.txt"
   - "/usr/share/wordlists/dirb/common.txt"
@@ -191,49 +191,49 @@ output_base: "reports"
 
 ---
 
-## Uso
+## Usage
 
-### Recon padrão
+### Standard recon
 
 ```bash
 python nexusrecon.py example.com
 ```
 
-### Modo rápido (triagem, CTF)
+### Fast mode (triage, CTF)
 
 ```bash
 python nexusrecon.py example.com --fast
 ```
 
-Amass com timeout reduzido, sem permutação DNS, sem directory brute force.
+Reduced Amass timeout, no DNS permutation, no directory brute force.
 
-### Modo completo (bug bounty)
+### Full mode (bug bounty)
 
 ```bash
 python nexusrecon.py example.com --full
 ```
 
-Inclui severidade `low` no Nuclei além das padrão.
+Includes `low` severity in Nuclei on top of the defaults.
 
-### Config alternativa
+### Custom config file
 
 ```bash
 python nexusrecon.py example.com --config /path/to/config.yaml
 ```
 
-### Verificar ferramentas
+### Check tools
 
 ```bash
 python nexusrecon.py --check-tools
 ```
 
-### Como módulo Python
+### As a Python module
 
 ```bash
 python -m nexus_recon example.com --fast
 ```
 
-### Log detalhado
+### Verbose logging
 
 ```bash
 python nexusrecon.py example.com --log-level DEBUG
@@ -241,129 +241,129 @@ python nexusrecon.py example.com --log-level DEBUG
 
 ---
 
-## Modos de Operação
+## Operating Modes
 
 | Flag | Amass | DNS Permutation | Dir Brute | Nuclei Severity |
 |------|-------|-----------------|-----------|-----------------|
-| *(padrão)* | 8 min | Sim | Sim | critical, high, medium |
-| `--fast` | 3 min | Não | Não | critical, high, medium |
-| `--full` | 8 min | Sim | Sim | critical, high, medium, low |
+| *(default)* | 8 min | Yes | Yes | critical, high, medium |
+| `--fast` | 3 min | No | No | critical, high, medium |
+| `--full` | 8 min | Yes | Yes | critical, high, medium, low |
 
 ---
 
-## Estrutura de Output
+## Output Structure
 
 ```
 reports/
 └── example.com/
     └── 2026-04-08_1430/
         │
-        ├── amass.txt                  Subdomínios via amass
-        ├── subfinder.txt              Subdomínios via subfinder
-        ├── assetfinder.txt            Subdomínios via assetfinder
-        ├── crtsh.txt                  Subdomínios via crt.sh
-        ├── hackertarget.txt           Subdomínios via HackerTarget
-        ├── chaos.txt                  Subdomínios via chaos (opcional)
-        ├── subdomains_raw.txt         Merge de todas as fontes
-        ├── subdomains_clean.txt       Após resolução ativa (dnsx)
+        ├── amass.txt                  Subdomains via amass
+        ├── subfinder.txt              Subdomains via subfinder
+        ├── assetfinder.txt            Subdomains via assetfinder
+        ├── crtsh.txt                  Subdomains via crt.sh
+        ├── hackertarget.txt           Subdomains via HackerTarget
+        ├── chaos.txt                  Subdomains via chaos (optional)
+        ├── subdomains_raw.txt         Merge of all sources
+        ├── subdomains_clean.txt       After active resolution (dnsx)
         │
-        ├── permuted_raw.txt           Output do dnsgen
-        ├── permuted_all.txt           Merge originais + permutados
-        ├── subdomains_final_raw.txt   Saída bruta do dnsx
-        ├── subdomains_final.txt       Permutados + resolvidos
+        ├── permuted_raw.txt           dnsgen output
+        ├── permuted_all.txt           Merge of originals + permuted
+        ├── subdomains_final_raw.txt   Raw dnsx output
+        ├── subdomains_final.txt       Permuted + resolved
         │
-        ├── httpx_input.txt            Input combinado para o httpx
-        ├── alive_raw.txt              Output bruto do httpx
-        ├── alive.txt                  URLs limpas dos hosts ativos
+        ├── httpx_input.txt            Combined input for httpx
+        ├── alive_raw.txt              Raw httpx output
+        ├── alive.txt                  Clean URLs of live hosts
         │
-        ├── crawled_katana.txt         URLs coletadas pelo katana
-        ├── gau.txt                    URLs históricas (gau)
-        ├── crawled.txt                Merge final de URLs
+        ├── crawled_katana.txt         URLs collected by katana
+        ├── gau.txt                    Historical URLs (gau)
+        ├── crawled.txt                Final URL merge
         │
-        ├── dirbrute.json              Output JSON do ffuf
+        ├── dirbrute.json              ffuf JSON output
         ├── findings_pass1.txt         Nuclei pass 1 (hosts)
         ├── findings_pass2.txt         Nuclei pass 2 (URLs)
-        ├── findings.txt               Merge final de findings
-        ├── takeover.txt               Findings de takeover
+        ├── findings.txt               Final findings merge
+        ├── takeover.txt               Takeover findings
         │
         ├── screenshots/
-        │   └── *.png                  Screenshots dos hosts
+        │   └── *.png                  Host screenshots
         │
         ├── pdf_assets/
         │   ├── chart_metrics.png
         │   ├── chart_severity.png
         │   └── chart_pipeline.png
         │
-        └── report_example.com.pdf     Relatório final
+        └── report_example.com.pdf     Final report
 ```
 
 ---
 
-## Relatório PDF
+## PDF Report
 
-O relatório gerado com `reportlab` + `matplotlib` inclui:
+The report generated with `reportlab` + `matplotlib` includes:
 
-1. **Capa** — alvo, data, duração, modo, badge de risco dinâmico
-2. **Engagement Metadata** — grade de metadados do scan
-3. **Objective Summary** — descrição do escopo executado
-4. **Metrics Dashboard** — 10 cards de métricas em duas linhas
-5. **Análise Visual** — gráfico de rosca (severity) + barras horizontais (métricas) + sparkline (fases)
-6. **Pipeline Summary** — tabela completa das 8 fases com status e volumes
-7. **Vulnerability Findings** — resumo + tabela detalhada por severidade
-8. **Subdomain Takeover** — tabela de suspects com badge de status
-9. **Strategic Roadmap** — ações imediatas + follow-up recon (2 colunas)
-10. **Asset Screenshots** — grid 2 colunas com até 16 screenshots embutidos
-11. **Disclaimer** — aviso legal discreto
+1. **Cover page** — target, date, duration, mode, dynamic risk badge
+2. **Engagement Metadata** — scan metadata grid
+3. **Objective Summary** — description of the executed scope
+4. **Metrics Dashboard** — 10 metric cards in two rows
+5. **Visual Analysis** — donut chart (severity) + horizontal bars (metrics) + sparkline (phases)
+6. **Pipeline Summary** — full table of the 8 phases with status and volumes
+7. **Vulnerability Findings** — summary + detailed table by severity
+8. **Subdomain Takeover** — suspects table with status badges
+9. **Strategic Roadmap** — immediate actions + follow-up recon (2 columns)
+10. **Asset Screenshots** — 2-column grid with up to 16 embedded screenshots
+11. **Disclaimer** — discreet legal notice
 
 ---
 
 ## Troubleshooting
 
-**Nuclei não detecta findings**
+**Nuclei finds no findings**
 
-O NexusRecon executa o Nuclei em 2 passagens (hosts + URLs). Se ainda não detectar nada, verifique:
+NexusRecon runs Nuclei in 2 passes (hosts + URLs). If it still finds nothing, check:
 
 ```bash
-# Templates atualizados?
+# Templates up to date?
 nuclei -update-templates
 
-# alive.txt tem conteúdo?
+# Does alive.txt have content?
 wc -l reports/example.com/*/alive.txt
 
-# Teste manual
+# Manual test
 nuclei -u https://example.com -tags cves -severity critical,high -silent
 ```
 
-**FFUF não encontra diretórios**
+**FFUF finds no directories**
 
-O ffuf usa auto-calibration (`-ac`) para detectar wildcards automaticamente. Verifique:
+ffuf uses auto-calibration (`-ac`) to detect wildcards automatically. Check:
 
 ```bash
-# Wordlist existe?
+# Does the wordlist exist?
 ls -lh /usr/share/seclists/Discovery/Web-Content/raft-large-directories.txt
 
-# Teste manual
+# Manual test
 ffuf -u https://example.com/FUZZ -w /usr/share/seclists/... -ac -mc 200,301,403
 ```
 
-**Gowitness não gera screenshots**
+**Gowitness generates no screenshots**
 
-A detecção de versão é automática. Se ainda falhar:
+Version detection is automatic. If it still fails:
 
 ```bash
-gowitness version   # confirma versão instalada
-# Ajuste gowitness_bin no config.yaml se o binário não estiver no PATH
+gowitness version   # confirms installed version
+# Adjust gowitness_bin in config.yaml if the binary is not in PATH
 ```
 
-**Alive check retorna 0 hosts**
+**Alive check returns 0 hosts**
 
-O script sempre injeta seed do domínio principal antes do httpx. Se retornar 0:
+The script always injects the main domain as seed before httpx. If it returns 0:
 
 ```bash
 httpx -u https://example.com -silent -status-code -timeout 12
 ```
 
-**PDF não gerado**
+**PDF not generated**
 
 ```bash
 pip install reportlab matplotlib numpy
@@ -373,21 +373,21 @@ pip install reportlab matplotlib numpy
 
 ## Disclaimer
 
-Esta ferramenta foi desenvolvida exclusivamente para uso em:
+This tool was developed exclusively for:
 
-- Programas de bug bounty com escopo e permissão explícita do alvo
-- Testes de penetração contratados com autorização formal
-- Ambientes de laboratório sob controle do operador
+- Bug bounty programs with explicit scope and permission from the target
+- Contracted penetration tests with formal authorization
+- Lab environments under operator control
 
-O uso não autorizado desta ferramenta contra sistemas de terceiros é **ilegal** e pode constituir crime nos termos da legislação aplicável (Brasil: Lei 12.737/2012; EUA: CFAA; UE: Diretiva NIS2 e legislações nacionais derivadas).
+Unauthorized use of this tool against third-party systems is **illegal** and may constitute a crime under applicable law (Brazil: Law 12.737/2012; USA: CFAA; EU: NIS2 Directive and related national legislation).
 
-**O autor não se responsabiliza por qualquer uso indevido ou ilegal.**
+**The author is not responsible for any misuse or illegal use.**
 
 ---
 
-## Licença
+## License
 
-MIT License — use, modifique e distribua livremente com atribuição.
+MIT License — use, modify, and distribute freely with attribution.
 
 ---
 
